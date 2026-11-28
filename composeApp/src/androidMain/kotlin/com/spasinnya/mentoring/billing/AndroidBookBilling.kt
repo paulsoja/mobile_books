@@ -93,12 +93,6 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
 
     private suspend fun refreshWithBilling(books: List<BookMeta>, account: String): List<BookMeta> {
         connect()
-        // Fetch per language explicitly: backend IDs belong to a localized book.
-        val catalog = books.map { it.language }.distinct().associateWith { language ->
-            val response = http.get("books") { header("Accept-Language", language) }
-            check(response.status.isSuccess())
-            response.body<List<ServerBook>>()
-        }
         if (checkout == null) {
             for (purchase in owned()) {
                 if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
@@ -109,29 +103,37 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
                 }
             }
         }
-        val products = details(books.map { it.productId })
+        val products = details(books.mapNotNull { it.playProduct()?.storeId })
         // Read after restore so newly granted access appears immediately.
         val access = get<Entitlements>("me/entitlements").products.toSet()
         return books.map { book ->
-            val serverBook = catalog[book.language]?.singleOrNull { it.number == book.bookNumber.toString() }
-            val offer = products.singleOrNull { it.productId == book.productId }?.permanentOffer()
-            if (serverBook == null || offer == null) book.withFreeAccess()
+            val product = book.playProduct()
+            val offer = products.singleOrNull { it.productId == product?.storeId }?.permanentOffer()
+            if (product == null || offer == null) book.withFreeAccess()
             else book.copy(
-                isPurchased = serverBook.id in access,
+                isPurchased = product.accessId in access,
                 priceLabel = offer.formattedPrice,
                 canPurchase = true,
             )
         }
     }
 
+    private fun BookMeta.playProduct(): PlayBookProduct? = when (bookNumber to language) {
+        1 to "uk" -> PlayBookProduct("mentorship_1_uk", 20)
+        1 to "en" -> PlayBookProduct("mentorship_1_en", 10)
+        0 to "uk" -> PlayBookProduct("mentorship_0_uk", 21)
+        else -> null
+    }
+
     private fun BookMeta.withFreeAccess() = copy(isPurchased = true, priceLabel = "", canPurchase = false)
 
     override suspend fun purchase(book: BookMeta): PurchaseStatus = purchaseMutex.withLock {
+        val productId = checkNotNull(book.playProduct()?.storeId) { "Product unavailable" }
         val storeAccount = get<StoreAccount>("purchases/android/account")
         check(storeAccount.billingEnabled) { "Android billing is disabled" }
         connect()
         val account = storeAccount.obfuscatedAccountId
-        val previous = owned().firstOrNull { book.productId in it.products }
+        val previous = owned().firstOrNull { productId in it.products }
         if (previous != null) {
             if (previous.purchaseState == Purchase.PurchaseState.PENDING)
                 return@withLock PurchaseStatus(0, false, pending = true)
@@ -139,7 +141,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
             val access = submit(previous)
             return@withLock PurchaseStatus(access.productId.toInt(), access.granted)
         }
-        val product = details(listOf(book.productId)).singleOrNull() ?: error("Product unavailable")
+        val product = details(listOf(productId)).singleOrNull() ?: error("Product unavailable")
         val offer = product.permanentOffer() ?: error("Purchase offer unavailable")
         val deferred = CompletableDeferred<Pair<BillingResult, List<Purchase>>>()
         checkout = deferred
@@ -154,7 +156,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
                     .setObfuscatedAccountId(account).setProductDetailsParamsList(listOf(productParams)).build())
             }
             if (launchResult.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-                val purchase = owned().first { book.productId in it.products }
+                val purchase = owned().first { productId in it.products }
                 if (purchase.purchaseState == Purchase.PurchaseState.PENDING)
                     return@withLock PurchaseStatus(0, false, pending = true)
                 val access = submit(purchase)
@@ -165,7 +167,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
             if (result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED)
                 return@withLock PurchaseStatus(0, false)
             result.requireSuccess()
-            val purchase = purchases.firstOrNull { book.productId in it.products } ?: error("Purchase missing")
+            val purchase = purchases.firstOrNull { productId in it.products } ?: error("Purchase missing")
             if (purchase.purchaseState == Purchase.PurchaseState.PENDING)
                 return@withLock PurchaseStatus(0, false, pending = true)
             // Server checks the token, account, product mapping and Google state before granting access.
@@ -196,4 +198,4 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
 @Serializable private data class PurchaseProof(val purchaseToken: String)
 @Serializable private data class StoreAccess(val productId: Long, val granted: Boolean)
 @Serializable private data class Entitlements(val products: List<Long>)
-@Serializable private data class ServerBook(val id: Long, val number: String)
+private data class PlayBookProduct(val storeId: String, val accessId: Long)
