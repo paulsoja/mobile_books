@@ -16,6 +16,7 @@ interface HomeContract {
         val isLoading: Boolean = false,
         val error: UiErrorType = UiErrorType.None,
         val isPurchaseLoading: Boolean = false,
+        val canRestorePurchases: Boolean = false,
         val showSettingsDialog: Boolean = false,
         val logoutDialog: DialogState<UiMessageType> = DialogState.Hidden,
     ) {
@@ -29,6 +30,7 @@ interface HomeContract {
         data class LoadedBooks(val books: List<BookMeta>) : Event()
         data class ShowLoading(val isLoading: Boolean) : Event()
         data class PurchaseBook(val bookId: String) : Event()
+        data object RestorePurchases : Event()
         data class ToggleSettingsDialog(val show: Boolean) : Event()
         data class ToggleLogoutDialog(val show: Boolean) : Event()
         data class OnLanguageChosen(val language: Language) : Event()

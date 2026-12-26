@@ -70,6 +70,7 @@
     <string name="home_choose_book">Оберіть Наставництво 📚</string>
     <string name="home_settings_my_profile">Мій профайл</string>
     <string name="home_settings_promocodes">Промокоди</string>
+    <string name="home_settings_restore_purchases">Відновити покупки</string>
     <string name="home_settings_app_language">Мова додатку:</string>
     <string name="home_settings_autors">Автори посібників</string>
     <string name="home_settings_salvation_church">Церква "Спасіння"</string>

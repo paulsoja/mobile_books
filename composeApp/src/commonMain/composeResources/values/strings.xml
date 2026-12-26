@@ -70,6 +70,7 @@
     <string name="home_choose_book">Choose Mentorship 📚</string>
     <string name="home_settings_my_profile">My profile</string>
     <string name="home_settings_promocodes">Promo codes</string>
+    <string name="home_settings_restore_purchases">Restore purchases</string>
     <string name="home_settings_app_language">App language:</string>
     <string name="home_settings_autors">Guide authors</string>
     <string name="home_settings_salvation_church">"Salvation" Church</string>

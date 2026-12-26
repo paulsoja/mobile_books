@@ -1,0 +1,31 @@
+{
+  "identifier" : "368B62A3-8B1C-4371-9A48-D4819D6A1025",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "C0D185F8-31A4-4ED3-BCAA-71F849BFC58F",
+      "localizations" : [
+        {
+          "description" : "Ukrainian edition of the first mentoring book",
+          "displayName" : "Mentoring Book 1",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "mentorship_1_uk",
+      "referenceName" : "Mentoring Book 1 Ukrainian",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

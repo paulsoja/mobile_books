@@ -26,6 +26,7 @@ import com.spasinnya.mentoring.generated.resources.home_settings_app_language
 import com.spasinnya.mentoring.generated.resources.home_settings_autors
 import com.spasinnya.mentoring.generated.resources.home_settings_my_profile
 import com.spasinnya.mentoring.generated.resources.home_settings_promocodes
+import com.spasinnya.mentoring.generated.resources.home_settings_restore_purchases
 import com.spasinnya.mentoring.generated.resources.home_settings_salvation_church
 import com.spasinnya.mentoring.generated.resources.ic_chevron_right
 import com.spasinnya.mentoring.generated.resources.ic_gift_2
@@ -61,6 +62,7 @@ fun SettingsModalBottomSheet(
     onAuthorsClick: () -> Unit,
     onSpasinnyaBooksClick: () -> Unit,
     onSpasinnyaChurchClick: () -> Unit,
+    onRestorePurchases: (() -> Unit)? = null,
 ) {
     CoreModalBottomSheet<SettingsSheetAction>(
         onDismissed = onClose,
@@ -70,6 +72,7 @@ fun SettingsModalBottomSheet(
                 is LanguageChosen -> onLanguageChosen(action.lang)
                 ProfileClick -> onProfileClick()
                 PromoCodesClick -> onPromoCodesClick()
+                RestorePurchasesClick -> onRestorePurchases?.invoke()
                 LogoutClick -> onLogoutClick()
                 AuthorsClick -> onAuthorsClick()
                 SpasinnyaBooksClick -> onSpasinnyaBooksClick()
@@ -79,14 +82,16 @@ fun SettingsModalBottomSheet(
         shouldDismissOnAction = { it is SettingsSheetDismissAction }
     ) {
         SettingsModalBottomSheetContent(
-            onAction = ::send
+            onAction = ::send,
+            showRestorePurchases = onRestorePurchases != null,
         )
     }
 }
 
 @Composable
 fun SettingsModalBottomSheetContent(
-    onAction: (SettingsSheetAction) -> Unit
+    onAction: (SettingsSheetAction) -> Unit,
+    showRestorePurchases: Boolean = false,
 ) {
     val currentLanguageTag = LocalAppLocale.current
 
@@ -153,6 +158,13 @@ fun SettingsModalBottomSheetContent(
                     title = stringResource(Res.string.home_settings_promocodes),
                     onClick = { onAction(PromoCodesClick) }
                 )
+                if (showRestorePurchases) {
+                    CoreHorizontalDividerLight()
+                    OptionUi(
+                        title = stringResource(Res.string.home_settings_restore_purchases),
+                        onClick = { onAction(RestorePurchasesClick) },
+                    )
+                }
                 CoreHorizontalDividerLight()
                 OptionUi(
                     iconRes = Res.drawable.ic_logout_4,

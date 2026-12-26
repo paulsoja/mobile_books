@@ -70,6 +70,7 @@
     <string name="home_choose_book">Выберите Наставничество 📚</string>
     <string name="home_settings_my_profile">Мой профиль</string>
     <string name="home_settings_promocodes">Промокоды</string>
+    <string name="home_settings_restore_purchases">Восстановить покупки</string>
     <string name="home_settings_app_language">Язык приложения:</string>
     <string name="home_settings_autors">Авторы пособий</string>
     <string name="home_settings_salvation_church">Церковь "Спасение"</string>

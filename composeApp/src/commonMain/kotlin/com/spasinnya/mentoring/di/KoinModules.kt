@@ -67,6 +67,7 @@ val dataModule = module {
             tokenStore = get(),
             readLanguageTag = { get<PrefRepository>().getLocaleTag() },
             defaultLang = "en",
+            apiHost = getPropertyOrNull<String>("apiHost"),
             onSessionExpired = {
                 get<TokenStore>().clear()
             }

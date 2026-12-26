@@ -70,6 +70,7 @@
     <string name="home_choose_book">Mentoring auswählen 📚</string>
     <string name="home_settings_my_profile">Mein Profil</string>
     <string name="home_settings_promocodes">Promocodes</string>
+    <string name="home_settings_restore_purchases">Käufe wiederherstellen</string>
     <string name="home_settings_app_language">App-Sprache:</string>
     <string name="home_settings_autors">Autoren der Anleitungen</string>
     <string name="home_settings_salvation_church">Kirche "Rettung"</string>

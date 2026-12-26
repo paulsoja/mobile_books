@@ -1,17 +1,14 @@
 package com.spasinnya.mentoring.di
 
 import com.spasinnya.mentoring.data.storage.datastore.provideLocaleStore
-import com.spasinnya.mentoring.data.storage.datastore.provideTokenStore
+import com.spasinnya.mentoring.data.storage.datastore.provideIosTokenStore
+import com.spasinnya.mentoring.billing.IosBookBilling
+import com.spasinnya.mentoring.billing.iosStoreKit
+import com.spasinnya.mentoring.domain.repository.BookBilling
 import org.koin.dsl.module
 
 actual fun platformModule() = module {
-    single<com.spasinnya.mentoring.domain.repository.BookBilling> {
-        object : com.spasinnya.mentoring.domain.repository.BookBilling {
-            override suspend fun refresh(books: List<com.spasinnya.mentoring.domain.model.BookMeta>) = books
-            override suspend fun purchase(book: com.spasinnya.mentoring.domain.model.BookMeta): com.spasinnya.mentoring.domain.model.PurchaseStatus =
-                error("Purchases are not available on iOS yet")
-        }
-    }
-    single { provideTokenStore(Any()) }
+    single<BookBilling> { IosBookBilling(get(), iosStoreKit) }
+    single { provideIosTokenStore(getPropertyOrNull<String>("apiHost")) }
     single { provideLocaleStore(Any()) }
 }

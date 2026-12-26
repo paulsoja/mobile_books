@@ -96,6 +96,9 @@ fun HomeScreen(
                         viewModel.dispatchEvent(HomeContract.Event.OnProfileClick)
                     },
                     onPromoCodesClick = navigateToPromoCodes,
+                    onRestorePurchases = if (state.canRestorePurchases) {
+                        { viewModel.dispatchEvent(HomeContract.Event.RestorePurchases) }
+                    } else null,
                     onLogoutClick = { viewModel.dispatchEvent(HomeContract.Event.ToggleLogoutDialog(true)) },
                     onAuthorsClick = navigateToAuthors,
                     onSpasinnyaBooksClick = navigateToSpasinnyaBooks,

@@ -58,6 +58,7 @@ fun createHttpClient(
     readLanguageTag: suspend () -> String?,
     defaultLang: String,
     onSessionExpired: suspend () -> Unit,
+    apiHost: String? = null,
 ): HttpClient {
     val client = HttpClient(platformEngine()) {
         connectivityPlugin()
@@ -73,7 +74,7 @@ fun createHttpClient(
         defaultRequest {
             url {
                 protocol = URLProtocol.HTTPS
-                host = API_HOST
+                host = apiHost ?: API_HOST
             }
             header("Accept", "application/json")
             contentType(ContentType.Application.Json)

@@ -2,6 +2,7 @@ package com.spasinnya.mentoring.presentation.screens.homeflow.home
 
 import androidx.lifecycle.viewModelScope
 import com.spasinnya.mentoring.domain.enums.Language
+import com.spasinnya.mentoring.domain.repository.BookBilling
 import com.spasinnya.mentoring.domain.usecase.auth.LogoutUseCase
 import com.spasinnya.mentoring.domain.usecase.books.GetBooksUseCase
 import com.spasinnya.mentoring.domain.usecase.books.PurchaseBookUseCase
@@ -14,6 +15,7 @@ import com.spasinnya.mentoring.presentation.designsystem.composable.dialog.Dialo
 import com.spasinnya.mentoring.presentation.model.UiErrorType
 import com.spasinnya.mentoring.presentation.model.UiMessageType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
@@ -26,6 +28,7 @@ class HomeViewModel(
     private val getBooksUseCase: GetBooksUseCase,
     private val purchaseBookUseCase: PurchaseBookUseCase,
     private val setAppLocaleUseCase: SetAppLocaleUseCase,
+    private val bookBilling: BookBilling,
 ) : BaseMviViewModel<HomeContract.State, HomeContract.Event, HomeContract.Effect>(initialState = HomeContract.State()) {
 
     private enum class LoadMode { Initial, Silent }
@@ -39,10 +42,18 @@ class HomeViewModel(
             is HomeContract.Event.ToggleLogoutDialog -> toggleLogoutDialog(event.show)
             is HomeContract.Event.OnLanguageChosen -> setNewLanguage(event.language)
             is HomeContract.Event.LoadedBooks -> {
-                setState { copy(books = UiState.Present(event.books), isLoading = false, error = UiErrorType.None) }
+                setState {
+                    copy(
+                        books = UiState.Present(event.books),
+                        isLoading = false,
+                        error = UiErrorType.None,
+                        canRestorePurchases = bookBilling.canRestorePurchases,
+                    )
+                }
             }
             is HomeContract.Event.ShowLoading -> setState { copy(isLoading = event.isLoading) }
             is HomeContract.Event.PurchaseBook -> purchaseBook(event.bookId)
+            HomeContract.Event.RestorePurchases -> restorePurchases()
             is HomeContract.Event.OnProfileClick -> sendEffect { HomeContract.Effect.NavigateToProfile }
             is HomeContract.Event.ScreenResumed -> loadBooks(LoadMode.Silent)
             is HomeContract.Event.OnErrorClick -> {
@@ -52,8 +63,28 @@ class HomeViewModel(
         }
     }
 
+    private fun restorePurchases() {
+        if (state.value.isPurchaseLoading) return
+        setState { copy(isPurchaseLoading = true) }
+        viewModelScope.launch {
+            try {
+                bookBilling.restorePurchases()
+                loadBooks(LoadMode.Silent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                sendEffect { HomeContract.Effect.PurchaseMessage(PurchaseMessageKind.Failed) }
+            } finally {
+                setState { copy(isPurchaseLoading = false) }
+            }
+        }
+    }
+
     init {
         loadBooks()
+        viewModelScope.launch {
+            bookBilling.purchaseUpdates.collect { loadBooks(LoadMode.Silent) }
+        }
     }
 
     private fun loadBooks(mode: LoadMode = LoadMode.Initial) {
