@@ -16,6 +16,36 @@
       "productID" : "mentorship_1_uk",
       "referenceName" : "Mentoring Book 1 Ukrainian",
       "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "480D5101-A71F-4F39-B3C2-DB1A26FE670E",
+      "localizations" : [
+        {
+          "description" : "English edition of the first mentoring book",
+          "displayName" : "Born Again - Mentorship I",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "mentorship_1_en",
+      "referenceName" : "Mentoring Book 1 English",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "BA239226-C11C-402C-94F7-55C973CE7DA8",
+      "localizations" : [
+        {
+          "description" : "Ukrainian introduction to God and the Bible",
+          "displayName" : "About God and the Bible",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "mentorship_0_uk",
+      "referenceName" : "Mentoring Book 0 Ukrainian",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {

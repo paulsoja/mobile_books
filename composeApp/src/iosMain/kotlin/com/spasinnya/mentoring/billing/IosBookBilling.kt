@@ -76,17 +76,19 @@ internal class IosBookBilling(private val http: HttpClient, private val store: I
             }
         }
         val products = attempt { get<IosEntitlements>("me/entitlements").products }.orEmpty()
-        val price = if (account?.billingEnabled == true && ACCESS_ID !in products) {
-            suspendCancellableCoroutine<String?> { continuation ->
-                store.loadPrice(STORE_ID) { continuation.resume(it) }
-            }
-        } else null
         books.map { book ->
-            if (book.isIosProduct()) book.copy(
-                isPurchased = ACCESS_ID in products,
+            val product = book.iosProduct() ?: return@map book
+            val purchased = product.accessId in products
+            val price = if (account?.billingEnabled == true && !purchased) {
+                suspendCancellableCoroutine<String?> { continuation ->
+                    store.loadPrice(product.storeId) { continuation.resume(it) }
+                }
+            } else null
+            book.copy(
+                isPurchased = purchased,
                 priceLabel = price.orEmpty(),
                 canPurchase = price != null,
-            ) else book
+            )
         }
     }
 
@@ -100,13 +102,13 @@ internal class IosBookBilling(private val http: HttpClient, private val store: I
     }
 
     override suspend fun purchase(book: BookMeta): PurchaseStatus = checkout.withLock {
-        check(book.isIosProduct()) { "Unknown App Store product" }
+        val product = checkNotNull(book.iosProduct()) { "Unknown App Store product" }
         val account = get<IosAccount>("purchases/ios/account")
         check(account.billingEnabled) { "iOS billing is disabled" }
         when (suspendCancellableCoroutine<IosCheckoutResult> { continuation ->
-            store.buy(STORE_ID, account.appAccountToken) { continuation.resume(it) }
+            store.buy(product.storeId, account.appAccountToken) { continuation.resume(it) }
         }) {
-            IosCheckoutResult.Purchased -> PurchaseStatus(ACCESS_ID, purchased = true)
+            IosCheckoutResult.Purchased -> PurchaseStatus(product.accessId, purchased = true)
             IosCheckoutResult.Pending -> PurchaseStatus(0, purchased = false, pending = true)
             IosCheckoutResult.Cancelled -> PurchaseStatus(0, purchased = false)
             IosCheckoutResult.Failed -> error("App Store purchase could not be confirmed")
@@ -127,11 +129,15 @@ internal class IosBookBilling(private val http: HttpClient, private val store: I
         null
     }
 
-    private fun BookMeta.isIosProduct() = bookNumber == 1 && language == "uk"
+    private fun BookMeta.iosProduct(): IosBookProduct? = when (bookNumber to language) {
+        1 to "uk" -> IosBookProduct("mentorship_1_uk", 20)
+        1 to "en" -> IosBookProduct("mentorship_1_en", 10)
+        0 to "uk" -> IosBookProduct("mentorship_0_uk", 21)
+        else -> null
+    }
 }
 
-private const val STORE_ID = "mentorship_1_uk"
-private const val ACCESS_ID = 20
+private data class IosBookProduct(val storeId: String, val accessId: Int)
 
 @Serializable private data class IosAccount(val appAccountToken: String, val billingEnabled: Boolean)
 @Serializable private data class IosPurchaseProof(val signedTransaction: String)

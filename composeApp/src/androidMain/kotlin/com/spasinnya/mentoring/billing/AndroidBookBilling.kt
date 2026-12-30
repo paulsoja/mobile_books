@@ -2,6 +2,9 @@ package com.spasinnya.mentoring.billing
 
 import android.app.Activity
 import android.content.Context
+import android.util.Base64
+import com.spasinnya.mentoring.data.storage.datastore.TokenStore
+import org.json.JSONObject
 import com.android.billingclient.api.*
 import com.spasinnya.mentoring.domain.model.BookMeta
 import com.spasinnya.mentoring.domain.model.PurchaseStatus
@@ -18,7 +21,24 @@ import java.lang.ref.WeakReference
 import kotlin.coroutines.resume
 
 /** Non-consumable books. Google retains tokens until the backend acknowledges them. */
-class AndroidBookBilling(context: Context, private val http: HttpClient) : BookBilling {
+class AndroidBookBilling(context: Context, private val http: HttpClient, private val tokens: TokenStore) : BookBilling {
+    private val cache = context.getSharedPreferences("confirmed_book_access", Context.MODE_PRIVATE)
+    private val refreshMutex = Mutex()
+
+    // The JWT subject only namespaces the offline cache. The server decides all grants.
+    private suspend fun cacheKey(): String? = attempt {
+        val payload = tokens.read()?.accessToken?.split('.')?.getOrNull(1) ?: return@attempt null
+        val json = String(Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+        JSONObject(json).getString("sub").toLong().toString()
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
     private var activity = WeakReference<Activity>(null)
     private val connectionMutex = Mutex()
     private val purchaseMutex = Mutex()
@@ -81,17 +101,22 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
         }
     }
 
-    override suspend fun refresh(books: List<BookMeta>): List<BookMeta> = try {
-        val storeAccount = get<StoreAccount>("purchases/android/account")
-        if (storeAccount.billingEnabled) refreshWithBilling(books, storeAccount.obfuscatedAccountId)
-        else books.map { it.withFreeAccess() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        books.map { it.withFreeAccess() }
+    override suspend fun refresh(books: List<BookMeta>): List<BookMeta> = refreshMutex.withLock {
+        val key = cacheKey()
+        val products = attempt {
+            val account = get<StoreAccount>("purchases/android/account")
+            if (account.billingEnabled) loadProducts(books, account.obfuscatedAccountId) else emptyList()
+        }.orEmpty()
+        val confirmed = attempt { get<Entitlements>("me/entitlements").products.toSet() }
+        if (key == null || key != cacheKey()) return@withLock books.map { it.withAccess(emptySet(), emptyList()) }
+        val access = if (confirmed != null) {
+            cache.edit().putStringSet(key, confirmed.map { it.toString() }.toSet()).apply()
+            confirmed
+        } else cache.getStringSet(key, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+        books.map { it.withAccess(access, products) }
     }
 
-    private suspend fun refreshWithBilling(books: List<BookMeta>, account: String): List<BookMeta> {
+    private suspend fun loadProducts(books: List<BookMeta>, account: String): List<ProductDetails> {
         connect()
         if (checkout == null) {
             for (purchase in owned()) {
@@ -103,19 +128,17 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
                 }
             }
         }
-        val products = details(books.mapNotNull { it.playProduct()?.storeId })
-        // Read after restore so newly granted access appears immediately.
-        val access = get<Entitlements>("me/entitlements").products.toSet()
-        return books.map { book ->
-            val product = book.playProduct()
-            val offer = products.singleOrNull { it.productId == product?.storeId }?.permanentOffer()
-            if (product == null || offer == null) book.withFreeAccess()
-            else book.copy(
-                isPurchased = product.accessId in access,
-                priceLabel = offer.formattedPrice,
-                canPurchase = true,
-            )
-        }
+        return details(books.mapNotNull { it.playProduct()?.storeId })
+    }
+
+    private fun BookMeta.withAccess(access: Set<Long>, products: List<ProductDetails>): BookMeta {
+        val product = playProduct() ?: return withFreeAccess()
+        val offer = products.singleOrNull { it.productId == product.storeId }?.permanentOffer()
+        return copy(
+            isPurchased = product.accessId in access,
+            priceLabel = offer?.formattedPrice.orEmpty(),
+            canPurchase = offer != null,
+        )
     }
 
     private fun BookMeta.playProduct(): PlayBookProduct? = when (bookNumber to language) {
@@ -128,6 +151,16 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
     private fun BookMeta.withFreeAccess() = copy(isPurchased = true, priceLabel = "", canPurchase = false)
 
     override suspend fun purchase(book: BookMeta): PurchaseStatus = purchaseMutex.withLock {
+        val key = checkNotNull(cacheKey())
+        suspend fun grant(purchase: Purchase): PurchaseStatus {
+            val access = submit(purchase)
+            refreshMutex.withLock {
+                check(key == cacheKey())
+                val ids = cache.getStringSet(key, emptySet()).orEmpty() + access.productId.toString()
+                cache.edit().putStringSet(key, ids).apply()
+            }
+            return PurchaseStatus(access.productId.toInt(), access.granted)
+        }
         val productId = checkNotNull(book.playProduct()?.storeId) { "Product unavailable" }
         val storeAccount = get<StoreAccount>("purchases/android/account")
         check(storeAccount.billingEnabled) { "Android billing is disabled" }
@@ -138,8 +171,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
             if (previous.purchaseState == Purchase.PurchaseState.PENDING)
                 return@withLock PurchaseStatus(0, false, pending = true)
             check(previous.accountIdentifiers?.obfuscatedAccountId == account) { "Purchase belongs to another account" }
-            val access = submit(previous)
-            return@withLock PurchaseStatus(access.productId.toInt(), access.granted)
+            return@withLock grant(previous)
         }
         val product = details(listOf(productId)).singleOrNull() ?: error("Product unavailable")
         val offer = product.permanentOffer() ?: error("Purchase offer unavailable")
@@ -159,8 +191,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
                 val purchase = owned().first { productId in it.products }
                 if (purchase.purchaseState == Purchase.PurchaseState.PENDING)
                     return@withLock PurchaseStatus(0, false, pending = true)
-                val access = submit(purchase)
-                return@withLock PurchaseStatus(access.productId.toInt(), access.granted)
+                return@withLock grant(purchase)
             }
             launchResult.requireSuccess()
             val (result, purchases) = billingTimeout(5 * 60_000L) { deferred.await() }
@@ -171,8 +202,7 @@ class AndroidBookBilling(context: Context, private val http: HttpClient) : BookB
             if (purchase.purchaseState == Purchase.PurchaseState.PENDING)
                 return@withLock PurchaseStatus(0, false, pending = true)
             // Server checks the token, account, product mapping and Google state before granting access.
-            val access = submit(purchase)
-            PurchaseStatus(access.productId.toInt(), access.granted)
+            grant(purchase)
         } finally {
             checkout = null
         }
