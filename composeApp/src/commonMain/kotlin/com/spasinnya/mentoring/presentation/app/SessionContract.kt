@@ -7,7 +7,7 @@ import com.spasinnya.mentoring.presentation.model.UiErrorType
 interface SessionContract {
     data class State(
         val authStep: AuthSteps = AuthSteps.Init,
-        val language: Language = Language.System,
+        val language: Language? = null,
         val error: UiErrorType = UiErrorType.None
     )
     sealed class Event {

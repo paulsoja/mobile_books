@@ -8,12 +8,12 @@ import com.spasinnya.mentoring.presentation.designsystem.composable.loading.Load
 
 @Composable
 fun NewPasswordScreen(
-    navigateToLogin: () -> Unit,
+    onPasswordChanged: () -> Unit,
 ) {
     val (viewModel, state) = rememberScreenModel<NewPasswordViewModel, NewPasswordContract.State, NewPasswordContract.Effect>(
         onEffect = { effect ->
             when (effect) {
-                NewPasswordContract.Effect.NavigateToLogin -> navigateToLogin.invoke()
+                NewPasswordContract.Effect.PasswordChangedSuccessfully -> onPasswordChanged.invoke()
             }
         }
     )

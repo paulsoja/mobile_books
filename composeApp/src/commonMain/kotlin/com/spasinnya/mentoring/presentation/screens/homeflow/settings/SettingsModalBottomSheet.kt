@@ -23,13 +23,10 @@ import com.spasinnya.mentoring.domain.enums.Language
 import com.spasinnya.mentoring.generated.resources.Res
 import com.spasinnya.mentoring.generated.resources.auth_logout
 import com.spasinnya.mentoring.generated.resources.home_settings_app_language
-import com.spasinnya.mentoring.generated.resources.home_settings_autors
 import com.spasinnya.mentoring.generated.resources.home_settings_my_profile
-import com.spasinnya.mentoring.generated.resources.home_settings_promocodes
 import com.spasinnya.mentoring.generated.resources.home_settings_restore_purchases
 import com.spasinnya.mentoring.generated.resources.home_settings_salvation_church
 import com.spasinnya.mentoring.generated.resources.ic_chevron_right
-import com.spasinnya.mentoring.generated.resources.ic_gift_2
 import com.spasinnya.mentoring.generated.resources.ic_lang_en
 import com.spasinnya.mentoring.generated.resources.ic_lang_ru
 import com.spasinnya.mentoring.generated.resources.ic_lang_ua
@@ -57,9 +54,7 @@ fun SettingsModalBottomSheet(
     onClose: () -> Unit,
     onLanguageChosen: (lang: Language) -> Unit,
     onProfileClick: () -> Unit,
-    onPromoCodesClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onAuthorsClick: () -> Unit,
     onSpasinnyaBooksClick: () -> Unit,
     onSpasinnyaChurchClick: () -> Unit,
     onRestorePurchases: (() -> Unit)? = null,
@@ -71,10 +66,8 @@ fun SettingsModalBottomSheet(
                 Close -> Unit
                 is LanguageChosen -> onLanguageChosen(action.lang)
                 ProfileClick -> onProfileClick()
-                PromoCodesClick -> onPromoCodesClick()
                 RestorePurchasesClick -> onRestorePurchases?.invoke()
                 LogoutClick -> onLogoutClick()
-                AuthorsClick -> onAuthorsClick()
                 SpasinnyaBooksClick -> onSpasinnyaBooksClick()
                 SpasinnyaChurchClick -> onSpasinnyaChurchClick()
             }
@@ -116,7 +109,7 @@ fun SettingsModalBottomSheetContent(
             iconRes = Res.drawable.ic_lang_en,
             label = "De",
         ),
-    )
+    ).filter { it.lang in Language.supportedLanguages }
 
     Column(
         modifier = Modifier
@@ -152,12 +145,6 @@ fun SettingsModalBottomSheetContent(
                     title = stringResource(Res.string.home_settings_my_profile),
                     onClick = { onAction(ProfileClick) }
                 )
-                CoreHorizontalDividerLight()
-                OptionUi(
-                    iconRes = Res.drawable.ic_gift_2,
-                    title = stringResource(Res.string.home_settings_promocodes),
-                    onClick = { onAction(PromoCodesClick) }
-                )
                 if (showRestorePurchases) {
                     CoreHorizontalDividerLight()
                     OptionUi(
@@ -178,11 +165,6 @@ fun SettingsModalBottomSheetContent(
 
         CoreCardWithContent(contentPadding = 0.dp) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                OptionUi(
-                    title = stringResource(Res.string.home_settings_autors),
-                    onClick = { onAction(AuthorsClick) }
-                )
-                CoreHorizontalDividerLight()
                 OptionUi(
                     title = "SPASINNYA BOOKS",
                     onClick = { onAction(SpasinnyaBooksClick) }

@@ -12,10 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.spasinnya.mentoring.generated.resources.Res
 import com.spasinnya.mentoring.generated.resources.common_mentorship
-import com.spasinnya.mentoring.generated.resources.ic_content
 import com.spasinnya.mentoring.presentation.base.OnScreenResumed
 import com.spasinnya.mentoring.presentation.base.rememberScreenModel
-import com.spasinnya.mentoring.presentation.designsystem.composable.CoreIconButton
 import com.spasinnya.mentoring.presentation.designsystem.composable.CoreTopAppBar
 import com.spasinnya.mentoring.presentation.designsystem.composable.dialog.toAlertTexts
 import com.spasinnya.mentoring.presentation.designsystem.composable.loading.LoadingOverlay
@@ -29,7 +27,6 @@ fun WeeksScreen(
     bookNumber: Int,
     bookId: String,
     navigateBack: () -> Unit,
-    onActionClicked: () -> Unit,
     navigateToLessons: (bookId: String, weekNumber: Int) -> Unit
 ) {
     val (viewModel, state) = setupWeeksScreenModel(bookId)
@@ -46,13 +43,6 @@ fun WeeksScreen(
             CoreTopAppBar(
                 title = stringResource(Res.string.common_mentorship) + " - $bookNumber",
                 onBackClick = navigateBack,
-                actions = {
-                    CoreIconButton(
-                        modifier = Modifier.padding(end = 8.dp),
-                        iconRes = Res.drawable.ic_content,
-                        onClick = onActionClicked
-                    )
-                }
             )
         },
         content = { padding ->

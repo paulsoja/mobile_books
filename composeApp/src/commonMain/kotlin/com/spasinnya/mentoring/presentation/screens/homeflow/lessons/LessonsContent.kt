@@ -52,7 +52,6 @@ import com.spasinnya.mentoring.generated.resources.Res
 import com.spasinnya.mentoring.generated.resources.common_confirm
 import com.spasinnya.mentoring.generated.resources.common_week
 import com.spasinnya.mentoring.generated.resources.ic_check
-import com.spasinnya.mentoring.generated.resources.lessons_lesson
 import com.spasinnya.mentoring.generated.resources.lessons_practical_work
 import com.spasinnya.mentoring.presentation.designsystem.AppResources
 import com.spasinnya.mentoring.presentation.designsystem.composable.CoreBadge
@@ -152,7 +151,6 @@ private fun LessonTabs(
         PrimaryTabRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(78.dp)
                 .padding(horizontal = 8.dp),
             selectedTabIndex = pagerState.currentPage,
             containerColor = Color(0xFFF5F7FC),
@@ -169,6 +167,7 @@ private fun LessonTabs(
 
                     Tab(
                         modifier = Modifier
+                            .height(78.dp)
                             .padding(horizontal = 2.dp)
                             .padding(top = 8.dp)
                             .tabBackground(
@@ -178,7 +177,7 @@ private fun LessonTabs(
                             ),
                         selected = isSelected,
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        text = {
+                        content = {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Column(
                                     modifier = Modifier
@@ -189,21 +188,12 @@ private fun LessonTabs(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     CoreTextBody(
-                                        text = stringResource(Res.string.lessons_lesson),
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontWeight = FontWeight.Normal,
-                                            color = if (isSelected) Color(0xFFDFA672) else Color(0xFF96A4BA),
-                                            fontSize = 12.sp,
-                                            lineHeight = 18.sp
-                                        )
-                                    )
-                                    CoreTextBody(
                                         text = "${index + 1}",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF3C4E73),
-                                            fontSize = 20.sp,
-                                            lineHeight = 16.sp
+                                            fontSize = 24.sp,
+                                            lineHeight = 28.sp
                                         )
                                     )
                                 }

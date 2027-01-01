@@ -30,19 +30,20 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AppContent() {
-    val (viewModel, state) = setupSessionScreenModel()
+    val [viewModel, state] = setupSessionScreenModel()
 
+    val language = state.language ?: return
     val startDestination = when (state.authStep) {
         AuthSteps.Init -> ScreenContainer.SplashFlow
         AuthSteps.Auth -> ScreenContainer.AuthFlow
         AuthSteps.Home -> ScreenContainer.HomeFlow
     }
 
-    ProvideAppLocale(language = state.language) {
+    ProvideAppLocale(language = language) {
         BooksTheme(darkTheme = false) {
             val navController = rememberNavController()
 
-            key(state.language, startDestination) {
+            key(language, startDestination) {
                 NavHost(
                     navController = navController,
                     startDestination = startDestination

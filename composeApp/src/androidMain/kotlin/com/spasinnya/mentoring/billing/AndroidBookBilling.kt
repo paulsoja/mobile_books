@@ -2,6 +2,10 @@ package com.spasinnya.mentoring.billing
 
 import android.app.Activity
 import android.content.Context
+import android.icu.number.NumberFormatter
+import android.icu.text.NumberFormat
+import android.icu.util.Currency
+import android.os.Build
 import android.util.Base64
 import com.spasinnya.mentoring.data.storage.datastore.TokenStore
 import org.json.JSONObject
@@ -18,6 +22,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import java.lang.ref.WeakReference
+import java.math.BigDecimal
+import java.util.Locale
 import kotlin.coroutines.resume
 
 /** Non-consumable books. Google retains tokens until the backend acknowledges them. */
@@ -136,9 +142,26 @@ class AndroidBookBilling(context: Context, private val http: HttpClient, private
         val offer = products.singleOrNull { it.productId == product.storeId }?.permanentOffer()
         return copy(
             isPurchased = product.accessId in access,
-            priceLabel = offer?.formattedPrice.orEmpty(),
+            priceLabel = offer?.localizedPrice(language).orEmpty(),
             canPurchase = offer != null,
         )
+    }
+
+    private fun ProductDetails.OneTimePurchaseOfferDetails.localizedPrice(language: String): String {
+        val locale = Locale.forLanguageTag(language)
+        val amount = BigDecimal.valueOf(priceAmountMicros, 6)
+        val currency = Currency.getInstance(priceCurrencyCode)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            NumberFormatter.withLocale(locale)
+                .unit(currency)
+                .unitWidth(NumberFormatter.UnitWidth.NARROW)
+                .format(amount)
+                .toString()
+        } else {
+            NumberFormat.getCurrencyInstance(locale).apply {
+                this.currency = currency
+            }.format(amount)
+        }
     }
 
     private fun BookMeta.playProduct(): PlayBookProduct? = when (bookNumber to language) {

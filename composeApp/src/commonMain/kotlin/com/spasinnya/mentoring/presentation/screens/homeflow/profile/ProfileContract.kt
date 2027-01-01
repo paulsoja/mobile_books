@@ -27,7 +27,6 @@ interface ProfileContract {
     }
 
     sealed class Effect {
-        data object NavigateToChangePassword : Effect()
         data object ProfileSaved : Effect()
         data object AccountDeleted : Effect()
         data object SaveFailed : Effect()

@@ -50,15 +50,12 @@ import com.spasinnya.mentoring.domain.model.BookMeta
 import com.spasinnya.mentoring.generated.resources.Res
 import com.spasinnya.mentoring.generated.resources.common_buy
 import com.spasinnya.mentoring.generated.resources.billing_unavailable
-import com.spasinnya.mentoring.generated.resources.common_content
 import com.spasinnya.mentoring.generated.resources.common_open
 import com.spasinnya.mentoring.generated.resources.home_choose_book
 import com.spasinnya.mentoring.generated.resources.home_no_books_message
 import com.spasinnya.mentoring.generated.resources.home_no_books_title
 import com.spasinnya.mentoring.generated.resources.ic_arrow_right
-import com.spasinnya.mentoring.generated.resources.ic_content
 import com.spasinnya.mentoring.presentation.designsystem.composable.CoreCircularProgressIndicator
-import com.spasinnya.mentoring.presentation.designsystem.composable.CoreOutlinedButton
 import com.spasinnya.mentoring.presentation.designsystem.composable.CorePrimaryButton
 import com.spasinnya.mentoring.presentation.designsystem.composable.CoreTextBody
 import com.spasinnya.mentoring.presentation.designsystem.composable.CoreTextScreenTitle
@@ -190,7 +187,6 @@ private fun PagerCard(
         PageItem(
             item = item,
             isLoading = isLoading,
-            onContentClicked = {},
             onPurchaseClicked = onPurchaseClicked,
             onOpenClicked = onOpenClicked
         )
@@ -201,7 +197,6 @@ private fun PagerCard(
 private fun PageItem(
     item: BookMeta,
     isLoading: Boolean,
-    onContentClicked: () -> Unit,
     onPurchaseClicked: (bookId: String) -> Unit,
     onOpenClicked: () -> Unit,
 ) {
@@ -226,7 +221,6 @@ private fun PageItem(
             BookCardBottomBar(
                 item = item,
                 isLoading = isLoading,
-                onContentClicked = onContentClicked,
                 onPurchaseClicked = onPurchaseClicked,
                 onOpenClicked = onOpenClicked
             )
@@ -273,7 +267,6 @@ private fun PagerIndicator(
 fun BookCardBottomBar(
     item: BookMeta,
     isLoading: Boolean,
-    onContentClicked: () -> Unit,
     onPurchaseClicked: (bookId: String) -> Unit,
     onOpenClicked: () -> Unit,
 ) = Row(
@@ -281,18 +274,11 @@ fun BookCardBottomBar(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(16.dp)
 ) {
-    Box(modifier = Modifier.padding(start = 8.dp)) {
-        if (item.isPurchased) {
+    if (item.isPurchased) {
+        Box(modifier = Modifier.padding(start = 8.dp)) {
             CircularProgressBar(
                 percentage = item.progress,
                 modifier = Modifier.size(52.dp)
-            )
-        } else {
-            CoreOutlinedButton(
-                modifier = Modifier.fillMaxWidth(.5f).height(68.dp),
-                text = stringResource(Res.string.common_content),
-                iconAfter = Res.drawable.ic_content,
-                onClick = { onContentClicked() }
             )
         }
     }
@@ -309,13 +295,22 @@ fun BookCardBottomBar(
             text = when {
                 item.isPurchased -> stringResource(Res.string.common_open)
                 !item.canPurchase -> stringResource(Res.string.billing_unavailable)
-                else -> "${stringResource(Res.string.common_buy)} ${item.priceLabel}"
+                else -> "${stringResource(Res.string.common_buy)} ${purchasePriceLabel(item.priceLabel)}"
             },
             enabled = item.isPurchased || item.canPurchase,
             onClick = { if (item.isPurchased) onOpenClicked() else onPurchaseClicked(item.id) },
             iconAfter = if (item.isPurchased) Res.drawable.ic_arrow_right else null
         )
     }
+}
+
+private fun purchasePriceLabel(price: String): String {
+    val first = price.indexOfFirst { it.isDigit() }
+    if (first < 0) return price
+    val end = price.indexOfLast { it.isDigit() } + 1
+    val amount = price.substring(first, end)
+    val currency = price.removeRange(first, end).trim()
+    return if (currency.isEmpty()) amount else "$amount\u00A0$currency"
 }
 
 @Composable

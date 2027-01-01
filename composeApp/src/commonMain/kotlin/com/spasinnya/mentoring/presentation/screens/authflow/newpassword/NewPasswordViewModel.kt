@@ -80,7 +80,7 @@ class NewPasswordViewModel(
                             )
                         }
                     )
-                    is Validated.Valid -> sendEffect { NewPasswordContract.Effect.NavigateToLogin }
+                    is Validated.Valid -> sendEffect { NewPasswordContract.Effect.PasswordChangedSuccessfully }
                 }
             }
     }

@@ -34,8 +34,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     navigateToProfile: () -> Unit,
-    navigateToPromoCodes: () -> Unit,
-    navigateToAuthors: () -> Unit,
     navigateToSpasinnyaBooks: () -> Unit,
     navigateToSpasinnyaChurch: () -> Unit,
     navigateToWeeks: (bookId: String, bookNumber: Int) -> Unit,
@@ -95,12 +93,10 @@ fun HomeScreen(
                         viewModel.dispatchEvent(HomeContract.Event.ToggleSettingsDialog(false))
                         viewModel.dispatchEvent(HomeContract.Event.OnProfileClick)
                     },
-                    onPromoCodesClick = navigateToPromoCodes,
                     onRestorePurchases = if (state.canRestorePurchases) {
                         { viewModel.dispatchEvent(HomeContract.Event.RestorePurchases) }
                     } else null,
                     onLogoutClick = { viewModel.dispatchEvent(HomeContract.Event.ToggleLogoutDialog(true)) },
-                    onAuthorsClick = navigateToAuthors,
                     onSpasinnyaBooksClick = navigateToSpasinnyaBooks,
                     onSpasinnyaChurchClick = navigateToSpasinnyaChurch,
                 )

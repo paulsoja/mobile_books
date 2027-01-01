@@ -8,9 +8,10 @@ enum class Language(val tag: String) {
     System("en");
 
     companion object {
-        val default: Language = System
+        val supportedLanguages = listOf(UA, EN)
+        val default: Language = EN
 
-        fun fromTag(tag: String?, default: Language = System): Language {
+        fun fromTag(tag: String?): Language {
             if (tag.isNullOrBlank()) return default
 
             val normalized = tag.trim().lowercase()
@@ -19,7 +20,7 @@ enum class Language(val tag: String) {
                 .replace('_', '-')
                 .substringBefore('-')
 
-            return entries.firstOrNull { it.tag == base } ?: default
+            return supportedLanguages.firstOrNull { it.tag == base } ?: default
         }
     }
 }

@@ -24,10 +24,15 @@ private final class BookStoreKit: NSObject, IosStoreKit {
     private var submit: ((String, @escaping (KotlinBoolean) -> KotlinUnit) -> KotlinUnit)?
     private var updates: Task<Void, Never>?
 
-    func loadPrice(productId: String, complete: @escaping (String?) -> KotlinUnit) {
+    func loadPrice(productId: String, language: String, complete: @escaping (String?) -> KotlinUnit) {
         Task { @MainActor in
             let product = try? await bookProduct(productId)
-            _ = complete(product?.displayPrice)
+            let price = product.map { item in
+                item.price.formatted(
+                    item.priceFormatStyle.locale(Locale(identifier: language)).presentation(.narrow)
+                )
+            }
+            _ = complete(price)
         }
     }
 

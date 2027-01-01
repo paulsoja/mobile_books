@@ -36,8 +36,11 @@ import com.spasinnya.mentoring.presentation.designsystem.composable.dialog.AppAl
 import com.spasinnya.mentoring.presentation.designsystem.composable.dialog.AlertTexts
 import com.spasinnya.mentoring.presentation.designsystem.composable.dialog.DialogState
 import com.spasinnya.mentoring.generated.resources.Res
+import com.spasinnya.mentoring.generated.resources.profile_change_password
 import com.spasinnya.mentoring.generated.resources.profile_delete_account
 import com.spasinnya.mentoring.generated.resources.profile_delete_account_warning
+import com.spasinnya.mentoring.generated.resources.profile_first_name
+import com.spasinnya.mentoring.generated.resources.profile_last_name
 import com.spasinnya.mentoring.generated.resources.common_cancel
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.TextButton
@@ -50,7 +53,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProfileScreen(
     navigateBack: () -> Unit,
-    navigateToChangePassword: () -> Unit,
+    navigateToChangePassword: (String) -> Unit,
     navigateToLogin: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -66,7 +69,6 @@ fun ProfileScreen(
                 ProfileContract.Effect.SaveFailed ->
                     scope.launch { snackbarHostState.showSnackbar("Не вдалося зберегти профіль") }
 
-                ProfileContract.Effect.NavigateToChangePassword -> Unit
             }
         }
     )
@@ -93,20 +95,22 @@ fun ProfileScreen(
                     .padding(horizontal = 16.dp)
                     .padding(top = 16.dp)
             ) {
-                ProfileFieldLabel(text = "Ім\"я")
+                val firstNameLabel = stringResource(Res.string.profile_first_name)
+                ProfileFieldLabel(text = firstNameLabel)
                 CoreOutlinedTextField(
                     value = state.firstName,
                     onValueChange = { viewModel.dispatchEvent(ProfileContract.Event.UpdateFirstName(it)) },
-                    inputDefaults = InputCommonDefaults(placeholder = "Максим")
+                    inputDefaults = InputCommonDefaults(placeholder = firstNameLabel)
                 )
 
                 CoreSpacerVerticalMedium()
 
-                ProfileFieldLabel(text = "Прізвище")
+                val lastNameLabel = stringResource(Res.string.profile_last_name)
+                ProfileFieldLabel(text = lastNameLabel)
                 CoreOutlinedTextField(
                     value = state.lastName,
                     onValueChange = { viewModel.dispatchEvent(ProfileContract.Event.UpdateLastName(it)) },
-                    inputDefaults = InputCommonDefaults(placeholder = "Яковлєв")
+                    inputDefaults = InputCommonDefaults(placeholder = lastNameLabel)
                 )
 
                 CoreSpacerVerticalMedium()
@@ -158,10 +162,11 @@ fun ProfileScreen(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = navigateToChangePassword
+                            enabled = state.email.isNotBlank() && !state.isLoading,
+                            onClick = { navigateToChangePassword(state.email) }
                         )
                         .padding(vertical = 8.dp),
-                    text = "Змінити пароль",
+                    text = stringResource(Res.string.profile_change_password),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = Color(0xFF3C4E73),
                         fontWeight = FontWeight.Normal,

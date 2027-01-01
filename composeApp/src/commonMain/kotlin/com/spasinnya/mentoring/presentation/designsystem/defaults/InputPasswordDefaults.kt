@@ -28,7 +28,7 @@ interface InputDefaults {
     val visualTransformation: () -> VisualTransformation
     val keyboardType: KeyboardType
     val textStyle: @Composable () -> TextStyle
-    val trailingIcon: @Composable () -> Unit
+    val trailingIcon: (@Composable () -> Unit)?
 }
 
 @Immutable
@@ -73,7 +73,7 @@ data class InputEmailDefaults(
     override val visualTransformation: () -> VisualTransformation = { VisualTransformation.None },
     override val keyboardType: KeyboardType = KeyboardType.Email,
     override val textStyle: @Composable () -> TextStyle = { MaterialTheme.typography.bodySmall.copy(color = Color(0xFF54595F)) },
-    override val trailingIcon: @Composable (() -> Unit) = {},
+    override val trailingIcon: (@Composable () -> Unit)? = null,
 ) : InputDefaults
 
 @Immutable
@@ -84,5 +84,5 @@ data class InputCommonDefaults(
     override val visualTransformation: () -> VisualTransformation = { VisualTransformation.None },
     override val keyboardType: KeyboardType = KeyboardType.Text,
     override val textStyle: @Composable () -> TextStyle = { MaterialTheme.typography.bodySmall },
-    override val trailingIcon: @Composable (() -> Unit) = {},
+    override val trailingIcon: (@Composable () -> Unit)? = null,
 ) : InputDefaults

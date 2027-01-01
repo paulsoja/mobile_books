@@ -23,7 +23,7 @@ import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 
 interface IosStoreKit {
-    fun loadPrice(productId: String, complete: (String?) -> Unit)
+    fun loadPrice(productId: String, language: String, complete: (String?) -> Unit)
     fun buy(productId: String, accountToken: String, complete: (IosCheckoutResult) -> Unit)
     fun recover(accountToken: String, complete: () -> Unit)
     fun sync(complete: (Boolean) -> Unit)
@@ -81,7 +81,7 @@ internal class IosBookBilling(private val http: HttpClient, private val store: I
             val purchased = product.accessId in products
             val price = if (account?.billingEnabled == true && !purchased) {
                 suspendCancellableCoroutine<String?> { continuation ->
-                    store.loadPrice(product.storeId) { continuation.resume(it) }
+                    store.loadPrice(product.storeId, book.language) { continuation.resume(it) }
                 }
             } else null
             book.copy(

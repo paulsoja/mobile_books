@@ -4,8 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.spasinnya.mentoring.domain.enums.Language
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -27,7 +27,9 @@ private object LocaleStoreKeys {
 }
 
 @OptIn(ExperimentalTime::class)
-internal fun localeStoreFromPath(filePath: Path): LocaleStore {
+internal fun localeStoreFromPath(filePath: Path, deviceTag: String?): LocaleStore {
+    val initialTag = Language.fromTag(deviceTag).tag
+    val key = LocaleStoreKeys.LocaleTagKey
     val ds: DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
         corruptionHandler = null,
         migrations = emptyList(),
@@ -37,18 +39,26 @@ internal fun localeStoreFromPath(filePath: Path): LocaleStore {
     return object : LocaleStore {
         override fun flow(): Flow<String?> =
             ds.data
+                .map { prefs ->
+                    val saved = prefs[key]
+                    if (saved != null && Language.supportedLanguages.any { it.tag == saved }) {
+                        return@map saved
+                    }
+                    ds.edit { current ->
+                        current[key] = current[key]?.let { Language.fromTag(it).tag } ?: initialTag
+                    }[key] ?: initialTag
+                }
                 .catch {
                     Napier.e(it) { "LocaleStore: ds.data failed. filePath=$filePath" }
-                    emit(emptyPreferences())
+                    emit(initialTag)
                 }
-                .map { p -> p[LocaleStoreKeys.LocaleTagKey] }
                 .distinctUntilChanged()
 
         override suspend fun read(): String? = flow().firstOrNull()
 
         override suspend fun save(langTag: String) {
             Napier.d { "LocaleStore: save langTag=$langTag" }
-            ds.edit { p -> p[LocaleStoreKeys.LocaleTagKey] = langTag }
+            ds.edit { p -> p[key] = Language.fromTag(langTag).tag }
         }
 
         override suspend fun clear() { ds.edit { it.clear() } }

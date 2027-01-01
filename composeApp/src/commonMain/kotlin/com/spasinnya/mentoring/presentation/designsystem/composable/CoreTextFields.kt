@@ -36,6 +36,11 @@ import com.spasinnya.mentoring.presentation.designsystem.defaults.InputCommonDef
 import com.spasinnya.mentoring.presentation.designsystem.defaults.InputDefaults
 import org.jetbrains.compose.resources.painterResource
 
+private fun inputPlaceholder(text: String): (@Composable () -> Unit)? =
+    if (text.isEmpty()) null else {
+        { CoreTextBody(text = text, style = MaterialTheme.typography.bodySmall) }
+    }
+
 @Composable
 fun CoreOutlinedTextField(
     modifier: Modifier = Modifier.fillMaxWidth(),
@@ -46,9 +51,12 @@ fun CoreOutlinedTextField(
     inputDefaults: InputDefaults = InputCommonDefaults(),
 ) {
     OutlinedTextField(
-        supportingText = {
-            errorText.takeIf { it.isNotEmpty() }?.let {
-                CoreTextBody(text = it, style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFED1A3D)))
+        supportingText = if (errorText.isEmpty()) null else {
+            {
+                CoreTextBody(
+                    text = errorText,
+                    style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFED1A3D))
+                )
             }
         },
         isError = errorText.isNotEmpty(),
@@ -77,14 +85,8 @@ fun CoreOutlinedTextField(
             disabledIndicatorColor = Color(0xFFDDE4EF),
         ),
         visualTransformation = inputDefaults.visualTransformation(),
-        placeholder = {
-            inputDefaults.placeholder.takeIf { it.isNotEmpty() }?.let {
-                CoreTextBody(text = it, style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        trailingIcon = {
-            inputDefaults.trailingIcon.invoke()
-                       },
+        placeholder = inputPlaceholder(inputDefaults.placeholder),
+        trailingIcon = inputDefaults.trailingIcon,
         textStyle = inputDefaults.textStyle.invoke(),
     )
 }
@@ -123,11 +125,7 @@ fun CoreOutlinedDropDown(
                 focusedPlaceholderColor = Color(0xFFB6C3D8),
                 disabledPlaceholderColor = Color(0xFFB6C3D8),
             ),
-            placeholder = {
-                inputDefaults.placeholder.takeIf { it.isNotEmpty() }?.let {
-                    CoreTextBody(text = it, style = MaterialTheme.typography.bodySmall)
-                }
-            },
+            placeholder = inputPlaceholder(inputDefaults.placeholder),
             trailingIcon = {
                 Icon(
                     modifier = Modifier.size(20.dp).rotate(if (expanded) 270f else 90f),
@@ -154,8 +152,8 @@ fun CoreOutlinedDropDown(
                     }, onClick = {
                         onValueChange(option)
                         expanded = false
-                    }, trailingIcon = {
-                        if (option == value) {
+                    }, trailingIcon = if (option != value) null else {
+                        {
                             Icon(
                                 modifier = Modifier.size(16.dp),
                                 painter = painterResource(Res.drawable.ic_check),
@@ -212,18 +210,6 @@ fun CoreOutlinedTextField(
         disabledBorderColor = Color(0xFFDDE4EF),
     )
 
-    val placeholder: (@Composable () -> Unit)? =
-        if (inputDefaults.placeholder.isNotEmpty()) {
-            {
-                CoreTextBody(
-                    text = inputDefaults.placeholder,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        } else {
-            null
-        }
-
     BasicTextField(
         modifier = modifier,
         value = value,
@@ -249,7 +235,7 @@ fun CoreOutlinedTextField(
                 visualTransformation = visualTransformation,
                 interactionSource = interactionSource,
                 isError = false,
-                placeholder = placeholder,
+                placeholder = inputPlaceholder(inputDefaults.placeholder),
                 supportingText = null,
                 trailingIcon = null,
                 colors = colors,

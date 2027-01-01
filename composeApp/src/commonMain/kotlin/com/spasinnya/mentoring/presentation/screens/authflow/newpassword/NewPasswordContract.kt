@@ -27,6 +27,6 @@ interface NewPasswordContract {
     }
 
     sealed class Effect {
-        data object NavigateToLogin : Effect()
+        data object PasswordChangedSuccessfully : Effect()
     }
 }

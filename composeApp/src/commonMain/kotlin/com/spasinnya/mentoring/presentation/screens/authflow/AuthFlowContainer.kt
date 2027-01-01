@@ -112,7 +112,7 @@ fun AuthFlowContainer(
                 }
                 composable<Screen.AuthFlow.NewPasswordScreen> {
                     NewPasswordScreen(
-                        navigateToLogin = {
+                        onPasswordChanged = {
                             navController.navigate(Screen.AuthFlow.LoginScreen) {
                                 popUpTo(Screen.AuthFlow.LoginScreen) { inclusive = true }
                             }
